@@ -1512,7 +1512,7 @@ kb.addEventListener('mousedown',e=>e.preventDefault());
 kb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!lastIn||lastIn.disabled)return;try{lastIn.setRangeText(b.dataset.k,lastIn.selectionStart,lastIn.selectionEnd,'end')}catch(err){lastIn.value+=b.dataset.k}lastIn.focus()});
 
 /* ---------- online bewaren op Philippes server (alleen actief met een persoonlijke link ?k=...) ---------- */
-const API_URL='';/* adres van de Google Apps Script-web-app */
+const API_URL='https://script.google.com/macros/s/AKfycbyNUvl1NeDpIZaHLmaYoOQ9P4cuVDWV8UjspY6_KFpbaOjTtC8owNOatwvfftyZMnJlpg/exec';/* adres van de Google Apps Script-web-app */
 const STORE_S='lotte-oefentoetsen-sync-v1',API=API_URL;
 var SYNC={on:false,key:'',ro:false,busy:false,again:false,dirty:false,stamp:{off:0,lvl:0,wipe:0}};
 try{const o=JSON.parse(localStorage.getItem(STORE_S))||{};['off','lvl','wipe'].forEach(f=>{if(o.stamp&&+o.stamp[f]>0)SYNC.stamp[f]=+o.stamp[f]});if(typeof o.key==='string')SYNC.key=o.key}catch(e){}
