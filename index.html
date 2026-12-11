@@ -105,6 +105,8 @@ input.b:focus,select.b:focus{outline:3px solid var(--hl);border-color:var(--blue
 .fun p{margin:0}.fun .j{font-family:"Patrick Hand",cursive;font-size:23px;line-height:1.2}
 .qa{margin-top:10px}.chk{font-size:15px;min-height:40px;padding:6px 14px}
 .yay{color:var(--ok);font-weight:700}.meh{color:var(--half);font-weight:700}
+.login{max-width:420px}.login form{display:flex;flex-direction:column;gap:6px}.login label{font-weight:700}.login .b.w{width:100%;font-size:18px;padding:8px 10px;margin-bottom:8px}.login .showpw{font-weight:400;display:flex;gap:6px;align-items:center;margin:-2px 0 10px}.login .btn{align-self:flex-start}
+.syncst .lnk{background:none;border:0;padding:0;color:var(--blue);text-decoration:underline;cursor:pointer;font:inherit}.syncst .who{font-weight:400}
 .syncst{position:fixed;right:12px;bottom:12px;z-index:50;background:var(--card);border:2px solid var(--ink);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:700;box-shadow:0 2px 6px #0002;max-width:calc(100vw - 24px)}.syncst.fout{border-color:var(--bad);color:var(--bad)}
 .hello{font-family:"Patrick Hand",cursive;font-size:26px;margin:0 0 6px;color:var(--blue)}
 .toast{position:fixed;left:50%;bottom:88px;transform:translate(-50%,30px);opacity:0;pointer-events:none;z-index:7;display:flex;gap:12px;align-items:center;background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:10px 18px 10px 10px;box-shadow:5px 5px 0 var(--line);max-width:min(520px,92vw);transition:opacity .3s,transform .3s}
@@ -1273,7 +1275,7 @@ function cheer(r){if(r.s>=r.q.p){STREAK++;MISS=0}else{STREAK=0;if(r.s===0)MISS++
 const app=$('#app');$('#heroOwl').innerHTML=owl('happy');
 let CUR=null,LOCK=false,ST={},RES=null,LK=new Set(),CHK={},PENDING=null;
 function setNav(r){$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===r))}
-function route(){const h=location.hash.replace('#','');CUR=null;LOCK=false;
+function route(){if(typeof SYNC!=='undefined'&&needLogin())return showLogin();const h=location.hash.replace('#','');CUR=null;LOCK=false;
   if(h==='kennis'){setNav('kennis');return kennis()}if(h==='oefeningen'){setNav('oefeningen');return oefeningen()}if(h==='leerstof'){setNav('leerstof');return leerstof()}if(h==='oplossingen'){setNav('oplossingen');return oplossingen()}
   setNav('');if(h==='toets-examen')return examUnlock().ok?openTest(build(EXAM)):examLocked();const t=TESTS.find(t=>'toets-'+t.id===h);if(t)return openTest(build(t));
   if(h==='werkpunten')return openTest(buildWerk());const cm=h.match(/^uitdaging-(M\d)$/);if(cm&&MODS.some(x=>x[0]===cm[1]))return openTest(buildChal(cm[1]));
@@ -1511,16 +1513,21 @@ document.addEventListener('focusout',()=>{setTimeout(()=>{if(!document.activeEle
 kb.addEventListener('mousedown',e=>e.preventDefault());
 kb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!lastIn||lastIn.disabled)return;try{lastIn.setRangeText(b.dataset.k,lastIn.selectionStart,lastIn.selectionEnd,'end')}catch(err){lastIn.value+=b.dataset.k}lastIn.focus()});
 
-/* ---------- online bewaren op Philippes server (alleen actief met een persoonlijke link ?k=...) ---------- */
+/* ---------- aanmelden en online bewaren in Philippes Google-spreadsheet ---------- */
 const API_URL='https://script.google.com/macros/s/AKfycbyNUvl1NeDpIZaHLmaYoOQ9P4cuVDWV8UjspY6_KFpbaOjTtC8owNOatwvfftyZMnJlpg/exec';/* adres van de Google Apps Script-web-app */
-const STORE_S='lotte-oefentoetsen-sync-v1',API=API_URL;
-var SYNC={on:false,key:'',ro:false,busy:false,again:false,dirty:false,stamp:{off:0,lvl:0,wipe:0}};
-try{const o=JSON.parse(localStorage.getItem(STORE_S))||{};['off','lvl','wipe'].forEach(f=>{if(o.stamp&&+o.stamp[f]>0)SYNC.stamp[f]=+o.stamp[f]});if(typeof o.key==='string')SYNC.key=o.key}catch(e){}
-try{const u=new URLSearchParams(location.search),k=u.get('k');SYNC.ro=u.get('kijk')==='1';if(k&&/^[A-Za-z0-9_-]{12,64}$/.test(k))SYNC.key=k}catch(e){}
-function saveSyncMeta(){try{localStorage.setItem(STORE_S,JSON.stringify({key:SYNC.ro?'':SYNC.key,stamp:SYNC.stamp}))}catch(e){}}
-function setSync(st){const el=document.getElementById('syncSt');if(!el||!SYNC.key)return;el.hidden=false;el.className='syncst'+(st==='fout'?' fout':'');
-  el.className='syncst'+(st==='fout'||st==='sleutel'?' fout':'');el.textContent=st==='sleutel'?'⚠️ Deze link klopt niet: vraag Philippe de juiste link':SYNC.ro?(st==='fout'?'⚠️ Geen verbinding met de server':'👀 Meekijken (alleen lezen)'):st==='ok'?'☁️ Online bewaard':st==='bezig'?'⏳ Bewaren…':'⚠️ Geen verbinding: bewaard op dit toestel, wordt later doorgestuurd'}
+const STORE_S='lotte-oefentoetsen-sessie-v1',API=API_URL;
+var SYNC={on:false,token:'',naam:'',rol:'',ro:false,busy:false,again:false,dirty:false,stamp:{off:0,lvl:0,wipe:0}};
+try{const o=JSON.parse(localStorage.getItem(STORE_S))||{};['off','lvl','wipe'].forEach(f=>{if(o.stamp&&+o.stamp[f]>0)SYNC.stamp[f]=+o.stamp[f]});
+  if(typeof o.token==='string'&&/^[a-f0-9]{64}$/.test(o.token)){SYNC.token=o.token;SYNC.naam=String(o.naam||'');SYNC.rol=String(o.rol||'');SYNC.ro=SYNC.rol==='kijker'}}catch(e){}
+try{localStorage.removeItem('lotte-oefentoetsen-sync-v1')}catch(e){}
+function saveSyncMeta(){try{localStorage.setItem(STORE_S,JSON.stringify({token:SYNC.token,naam:SYNC.naam,rol:SYNC.rol,stamp:SYNC.stamp}))}catch(e){}}
+const needLogin=()=>!!API&&!SYNC.token;
+function setSync(st){const el=document.getElementById('syncSt');if(!el)return;if(!SYNC.token){el.hidden=true;return}el.hidden=false;el.className='syncst'+(st==='fout'?' fout':'');
+  const t=SYNC.ro?(st==='fout'?'⚠️ Geen verbinding':'👀 Meekijken (alleen lezen)'):st==='ok'?'☁️ Online bewaard':st==='bezig'?'⏳ Bewaren…':'⚠️ Geen verbinding: bewaard op dit toestel, wordt later doorgestuurd';
+  el.innerHTML=`<span>${esc(t)}</span> · <span class="who">${esc(SYNC.naam)}</span> <button type="button" class="lnk" id="logoutBtn">Afmelden</button>`;$('#logoutBtn',el).onclick=logout}
 function fetchT(url,opt,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(url,{...opt,signal:c.signal,cache:'no-store'}).finally(()=>clearTimeout(t))}
+const post=(q,body,ms)=>fetchT(API+q,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)},ms).then(r=>r.json());
+function clearLocal(){ATT=[];OFF.clear();MAXLVL=3;SYNC.stamp={off:0,lvl:0,wipe:0};SYNC.dirty=false;try{[STORE,STORE_L,STORE_N].forEach(k=>localStorage.removeItem(k))}catch(e){}}
 function applyState(d){if(!d||typeof d!=='object')return false;let ch=false;const st=d.stamp||{};
   const W=Math.max(SYNC.stamp.wipe||0,+st.wipe||0),wIso=W?new Date(W).toISOString():'';
   const have=new Map(ATT.map(a=>[a.id,a]));(Array.isArray(d.att)?d.att:[]).forEach(r=>{const a=cleanAtt(r);if(a&&!have.has(a.id)){have.set(a.id,a);ch=true}});
@@ -1530,19 +1537,41 @@ function applyState(d){if(!d||typeof d!=='object')return false;let ch=false;cons
   if(+st.lvl>(SYNC.stamp.lvl||0)&&Number.isInteger(d.lvl)&&d.lvl>=1&&d.lvl<=5){if(MAXLVL!==d.lvl)ch=true;MAXLVL=d.lvl;SYNC.stamp.lvl=+st.lvl}
   try{localStorage.setItem(STORE,JSON.stringify(ATT.slice(-150)));localStorage.setItem(STORE_L,JSON.stringify([...OFF]));localStorage.setItem(STORE_N,String(MAXLVL))}catch(e){}
   saveSyncMeta();return ch}
-function rerender(){if(!CUR)route()}
-function syncChanged(kind){if(typeof SYNC==='undefined'||!SYNC)return;if(kind==='off'||kind==='lvl')SYNC.stamp[kind]=Date.now();saveSyncMeta();if(SYNC.on&&!SYNC.ro){SYNC.dirty=true;clearTimeout(syncChanged.t);syncChanged.t=setTimeout(syncPush,600)}}
-async function syncPush(){if(!SYNC.on||SYNC.ro)return;if(SYNC.busy){SYNC.again=true;return}SYNC.busy=true;setSync('bezig');
-  try{const r=await fetchT(API+'?k='+encodeURIComponent(SYNC.key),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({att:ATT,off:[...OFF],lvl:MAXLVL,stamp:SYNC.stamp})},12000);
-    const j=await r.json();if(!j||!j.ok)throw new Error('server');SYNC.dirty=false;if(applyState(j.data))rerender();setSync('ok')}
+function rerender(){if(!CUR&&!needLogin())route()}
+function syncChanged(kind){if(typeof SYNC==='undefined'||!SYNC)return;if(kind==='off'||kind==='lvl')SYNC.stamp[kind]=Date.now();saveSyncMeta();if(SYNC.on&&!SYNC.ro&&SYNC.token){SYNC.dirty=true;clearTimeout(syncChanged.t);syncChanged.t=setTimeout(syncPush,600)}}
+function sessionGone(){SYNC.token='';SYNC.on=false;clearLocal();saveSyncMeta();CUR=null;showLogin('Je bent afgemeld. Meld opnieuw aan.')}
+async function syncPush(){if(!SYNC.on||SYNC.ro||!SYNC.token)return;if(SYNC.busy){SYNC.again=true;return}SYNC.busy=true;setSync('bezig');
+  try{const j=await post('?t='+SYNC.token,{att:ATT,off:[...OFF],lvl:MAXLVL,stamp:SYNC.stamp},15000);
+    if(j&&j.fout==='sessie'){SYNC.busy=false;return sessionGone()}if(!j||!j.ok)throw new Error('server');SYNC.dirty=false;if(applyState(j.data))rerender();setSync('ok')}
   catch(e){setSync('fout')}
   SYNC.busy=false;if(SYNC.again){SYNC.again=false;syncPush()}}
-async function syncPull(){try{const r=await fetchT(API+'?k='+encodeURIComponent(SYNC.key),{method:'GET'},10000);if(r.status===403){setSync('sleutel');return}const j=await r.json();if(j&&j.fout==='sleutel'){setSync('sleutel');return}if(!j||!j.ok)throw new Error('server');
+async function syncPull(){if(!SYNC.token)return;try{const r=await fetchT(API+'?t='+SYNC.token,{method:'GET'},12000);const j=await r.json();
+    if(j&&j.fout==='sessie')return sessionGone();if(!j||!j.ok)throw new Error('server');
     SYNC.on=true;const ch=applyState(j.data);if(ch)rerender();if(!SYNC.ro)await syncPush();else setSync('ok')}
-  catch(e){if(SYNC.on)setSync('fout');else if(SYNC.key)setSync('fout')}}
-if(API&&SYNC.key&&/^https?:$/.test(location.protocol)){saveSyncMeta();setSync('bezig');syncPull();
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncPull()});
-  window.addEventListener('online',()=>syncPull());setInterval(()=>{if(SYNC.on&&SYNC.dirty&&!SYNC.ro)syncPush()},60000)}
+  catch(e){setSync('fout')}}
+async function logout(){if(SYNC.dirty&&!SYNC.ro){try{await syncPush()}catch(e){}if(SYNC.dirty&&!confirmLogout())return}
+  const t=SYNC.token;SYNC.token='';SYNC.on=false;clearLocal();saveSyncMeta();setSync('');CUR=null;showLogin('Je bent afgemeld.');
+  try{await post('?t='+t,{actie:'afmelden'},8000)}catch(e){}}
+function confirmLogout(){const el=document.getElementById('syncSt');if(el.dataset.sure==='1'){delete el.dataset.sure;return true}el.dataset.sure='1';el.className='syncst fout';el.innerHTML='<span>Nog niet alles is online bewaard. Klik nog eens op Afmelden om toch af te melden.</span> <button type="button" class="lnk" id="logoutBtn">Afmelden</button>';$('#logoutBtn',el).onclick=logout;return false}
+function showLogin(msg){const nav=document.getElementById('nav');if(nav)nav.style.display='none';setSync('');
+  app.innerHTML=`<div class="login"><h1 class="ttl">Aanmelden</h1><p class="sub">Meld je aan om te oefenen. Je resultaten worden dan online bewaard, ook als je een ander toestel gebruikt.</p>
+  <form id="loginF" autocomplete="on"><label for="lgN">Gebruikersnaam</label><input class="b w" id="lgN" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+  <label for="lgW">Wachtwoord</label><input class="b w" id="lgW" name="password" type="password" autocomplete="current-password" required>
+  <label class="showpw"><input type="checkbox" id="lgS"> Wachtwoord tonen</label>
+  <button class="btn" id="lgB" type="submit">Aanmelden</button><p class="msg2" id="lgM" role="status">${msg?esc(msg):''}</p></form></div>`;
+  $('#lgS').onchange=e=>{$('#lgW').type=e.target.checked?'text':'password'};
+  $('#loginF').onsubmit=async e=>{e.preventDefault();const n=$('#lgN').value.trim(),w=$('#lgW').value,m=$('#lgM'),b=$('#lgB');if(!n||!w)return;
+    b.disabled=true;m.style.color='';m.textContent='Even geduld…';
+    try{const j=await post('',{actie:'aanmelden',naam:n,wachtwoord:w},25000);
+      if(!j||!j.ok){b.disabled=false;m.style.color='var(--bad)';m.textContent=j&&j.fout==='wacht'?`Te veel foute pogingen. Probeer het over ${j.minuten||15} minuten opnieuw.`:'Gebruikersnaam of wachtwoord klopt niet.';return}
+      const other=j.naam!==SYNC.naam;if(other||j.rol==='kijker')clearLocal();
+      SYNC.token=j.token;SYNC.naam=j.naam;SYNC.rol=j.rol;SYNC.ro=j.rol==='kijker';saveSyncMeta();
+      if(nav)nav.style.display='';setSync('bezig');route();syncPull()}
+    catch(err){b.disabled=false;m.style.color='var(--bad)';m.textContent='Geen verbinding. Controleer je internet en probeer opnieuw.'}};
+  setTimeout(()=>{const f=$('#lgN');if(f)f.focus()},50);window.scrollTo(0,0)}
+if(API&&SYNC.token){setSync('bezig');syncPull()}
+if(API){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SYNC.token)syncPull()});
+  window.addEventListener('online',()=>{if(SYNC.token)syncPull()});setInterval(()=>{if(SYNC.on&&SYNC.dirty&&!SYNC.ro&&SYNC.token)syncPush()},60000)}
 route();
 }
 }

@@ -3,5 +3,5 @@
 Wiskunde-oefenbundel voor Lotte (Nando 3 D&A), online via GitHub Pages.
 
 - `index.html`: de volledige oefenbundel (één bestand).
-- De voortgang wordt bewaard in een Google-spreadsheet van Philippe via een Apps Script-web-app. Het adres daarvan staat bovenaan het script in `index.html` (`API_URL`). De sleutel staat niet in deze repository.
-- Zonder persoonlijke link (`?k=...`) werkt de bundel gewoon, maar dan alleen met opslag in de browser.
+- Aanmelden met gebruikersnaam en wachtwoord. De gebruikers en hun gezouten wachtwoord-hashes staan alleen in het Apps Script van Philippes Google-spreadsheet, niet in deze repository.
+- De voortgang wordt in die spreadsheet bewaard. Het adres van de web-app staat bovenaan het script in `index.html` (`API_URL`).
