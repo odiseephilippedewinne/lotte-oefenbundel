@@ -25,7 +25,12 @@ function doPost(e) {
   const s = sessie(e);
   if (!s) return json({ ok: false, fout: 'sessie' });
   if (invoer.actie === 'afmelden') { props().deleteProperty('sessie_' + e.parameter.t); return json({ ok: true }); }
-  if (s.rol !== 'leerling') return json({ ok: true, naam: s.naam, rol: s.rol, data: lees(s.leerling) });
+  if (!s.leerling) return json({ ok: false, fout: 'geen leerling' });
+  // een meekijker mag alleen de instellingen veranderen (niveau, geschrapte leerstof, alles wissen), nooit toetsen toevoegen
+  if (s.rol !== 'leerling') {
+    const st = invoer.stamp || {};
+    invoer = { att: [], off: invoer.off, lvl: invoer.lvl, stamp: { off: +st.off || 0, lvl: +st.lvl || 0, wipe: +st.wipe || 0 } };
+  }
   const slot = LockService.getScriptLock();
   slot.waitLock(20000);
   try {

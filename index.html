@@ -1463,8 +1463,15 @@ function cleanAtt(a){if(!a||typeof a.id!=='string'||!Array.isArray(a.items))retu
   if(!items.length)return null;return{id:a.id.slice(0,80),tijd:str(a.tijd),datum:str(a.datum),toets:str(a.toets),titel:str(a.titel),score:num(a.score),max:num(a.max)||1,src:'oefen',items}}
 function mergeIn(obj){const list=Array.isArray(obj)?obj:obj&&Array.isArray(obj.att)?obj.att:null;if(!list)throw new Error('leeg');
   const have=new Set(ATT.map(a=>a.id));let add=0;list.forEach(r=>{const a=cleanAtt(r);if(a&&!have.has(a.id)){ATT.push(a);have.add(a.id);add++}});
-  ATT.sort((a,b)=>a.tijd<b.tijd?-1:1);saveLocal(ATT);if(obj&&Array.isArray(obj.off)){OFF.clear();obj.off.forEach(x=>{if(typeof x==='string'&&SEC_BY[x])OFF.add(x)});saveOff();LOADOFF=true}if(obj&&Number.isInteger(obj.lvl)&&obj.lvl>=1&&obj.lvl<=5){MAXLVL=obj.lvl;saveLvl();LOADLVL=true}return add}
-function backupHtml(){return`<section class="rap bk" style="margin-top:26px"><p class="only">Enkel bedoeld voor Philippe</p><h2>Voortgang bewaren of doorsturen</h2>
+  ATT.sort((a,b)=>a.tijd<b.tijd?-1:1);saveLocal(ATT);if(obj&&Array.isArray(obj.off)){OFF.clear();obj.off.forEach(x=>{if(typeof x==='string'&&SEC_BY[x])OFF.add(x)});saveOff();LOADOFF=true}if(obj&&Number.isInteger(obj.lvl)&&obj.lvl>=1&&obj.lvl<=5&&!(typeof SYNC!=='undefined'&&API&&SYNC.token)){MAXLVL=obj.lvl;saveLvl();LOADLVL=true}return add}
+function backupHtml(){const ON=typeof SYNC!=='undefined'&&!!API&&!!SYNC.token;
+  if(ON&&!SYNC.ro)return`<section class="rap" style="margin-top:26px"><h2>Resultaten van de vorige link overzetten</h2><p style="margin:0 0 6px">Maakte je al oefentoetsen op de vorige link (zonder aanmelden)? Open die link, maak daar onderaan in het rode kader een code en plak ze hier. Je toetsen en de geschrapte leerstof komen dan mee. Dat hoeft maar één keer.</p>
+  <div><textarea class="ta" id="bkIn" placeholder="Plak hier een code" aria-label="Code om in te laden"></textarea><button class="btn" id="bkLoad">Code inladen</button><p class="msg2" id="ldMsg" role="status"></p></div></section>`;
+  if(ON&&SYNC.ro)return`<section class="rap bk" style="margin-top:26px"><p class="only">Enkel bedoeld voor Philippe</p><h2>Instellingen voor Lotte</h2><p style="margin:0 0 6px">Je bent aangemeld als meekijker. Wat je hier verandert, geldt meteen ook bij Lotte: het hoogste niveau, en de leerstof die je schrapt (op <a href="#leerstof">De te kennen leerstof</a> of bij een vraag). Haar toetsen zelf kun je niet veranderen. Toetsen die jij hier maakt, blijven op dit toestel en tellen niet mee bij haar.</p>
+  <div style="margin:14px 0 0"><label for="lvlSel"><b>Hoogste niveau in toetsen en oefeningen:</b></label> <select id="lvlSel">${[1,2,3,4,5].map(v=>`<option value="${v}"${v===MAXLVL?' selected':''}>${v}${v===3?' (standaard)':v===5?' (alles)':''}</option>`).join('')}</select>
+  <p class="cnt" style="margin:4px 0 0">Niveau 1 = eenvoudig, 5 = moeilijkst. Vragen boven dit niveau komen niet in de toetsen, het examen, de werkpuntentoets of bij oefenen per onderwerp. Ze staan alleen bij Extra uitdaging. Geldt meteen ook bij Lotte.</p><p class="msg2" id="lvlMsg" role="status"></p></div>
+  <div style="margin:14px 0 0"><button class="btn sm" id="bkWis">Alle oefentoetsen van Lotte wissen</button><span id="wisBox" hidden> <input class="b w" id="wisCode" type="password" autocomplete="off" placeholder="code" aria-label="Code om alles te wissen"> <button class="btn sm" id="wisOk">Wissen</button> <button class="btn sm" id="wisNo">Annuleren</button></span><p class="msg2" id="wisMsg" role="status"></p></div></section>`;
+  return`<section class="rap bk" style="margin-top:26px"><p class="only">Enkel bedoeld voor Philippe</p><h2>Voortgang bewaren of doorsturen</h2>
   <p style="margin:0 0 6px">Dit deel is <b>enkel voor Philippe</b>. Maak een code en stuur die alleen naar hem, bijvoorbeeld via mail. Philippe plakt de code bij Inladen om je resultaten te bekijken.</p>
   <p class="cnt" style="margin:0 0 6px">Je resultaten staan alleen in deze browser op dit toestel (nu ${ATT.length} oefentoets${ATT.length===1?'':'en'}). In de code zit ook welke leerstof geschrapt is en welk niveau ingesteld is. Wat er al was, blijft staan: niets wordt dubbel geteld.</p>
   <div class="two"><div><h3 class="hand" style="font-size:24px">1. Bewaren</h3><button class="btn" id="bkCode">Maak een code</button>
@@ -1473,17 +1480,17 @@ function backupHtml(){return`<section class="rap bk" style="margin-top:26px"><p 
   <div style="margin:14px 0 0"><label for="lvlSel"><b>Hoogste niveau in toetsen en oefeningen:</b></label> <select id="lvlSel">${[1,2,3,4,5].map(v=>`<option value="${v}"${v===MAXLVL?' selected':''}>${v}${v===3?' (standaard)':v===5?' (alles)':''}</option>`).join('')}</select>
   <p class="cnt" style="margin:4px 0 0">Niveau 1 = eenvoudig, 5 = moeilijkst. Vragen boven dit niveau komen niet in de toetsen, het examen, de werkpuntentoets of bij oefenen per onderwerp. Ze staan alleen bij Extra uitdaging. Deze keuze zit ook in de code.</p><p class="msg2" id="lvlMsg" role="status"></p></div>
   <div style="margin:14px 0 0"><button class="btn sm" id="bkWis">Alle oefentoetsen op dit toestel wissen</button><span id="wisBox" hidden> <input class="b w" id="wisCode" type="password" autocomplete="off" placeholder="code" aria-label="Code om alles te wissen"> <button class="btn sm" id="wisOk">Wissen</button> <button class="btn sm" id="wisNo">Annuleren</button></span><p class="msg2" id="wisMsg" role="status"></p></div></section>`}
-function setupBackup(){const say=(id,t,ok)=>{const el=$('#'+id);el.textContent=t;el.style.color=ok===false?'var(--bad)':ok?'var(--ok)':''};
-  $('#bkCode').onclick=async()=>{if(!ATT.length)return say('bkMsg','Er zijn nog geen oefentoetsen om te bewaren.',false);const c=await packCode(),o=$('#bkOut');o.hidden=false;o.value=c;$('#bkCopy').hidden=false;o.focus();o.select();say('bkMsg',`Code gemaakt (${ATT.length} oefentoetsen). Kopieer ze en plak ze bijvoorbeeld in een bericht.`,true)};
-  $('#bkCopy').onclick=async()=>{const o=$('#bkOut');let ok=false;try{await navigator.clipboard.writeText(o.value);ok=true}catch(e){try{o.select();ok=document.execCommand('copy')}catch(e2){}}
+function setupBackup(){const say=(id,t,ok)=>{const el=$('#'+id);if(!el)return;el.textContent=t;el.style.color=ok===false?'var(--bad)':ok?'var(--ok)':''};
+  if($('#bkCode'))$('#bkCode').onclick=async()=>{if(!ATT.length)return say('bkMsg','Er zijn nog geen oefentoetsen om te bewaren.',false);const c=await packCode(),o=$('#bkOut');o.hidden=false;o.value=c;$('#bkCopy').hidden=false;o.focus();o.select();say('bkMsg',`Code gemaakt (${ATT.length} oefentoetsen). Kopieer ze en plak ze bijvoorbeeld in een bericht.`,true)};
+  if($('#bkCopy'))$('#bkCopy').onclick=async()=>{const o=$('#bkOut');let ok=false;try{await navigator.clipboard.writeText(o.value);ok=true}catch(e){try{o.select();ok=document.execCommand('copy')}catch(e2){}}
     say('bkMsg',ok?'Gekopieerd! Plak de code waar je wilt.':'Kopiëren lukte niet automatisch. Selecteer de code en kopieer ze zelf.',ok)};
-  const load=async t=>{try{LOADOFF=false;LOADLVL=false;const n=mergeIn(await unpack(t));const lm=(n?`${n} oefentoets${n===1?'':'en'} ingeladen. Je rapport is bijgewerkt.`:'Alle oefentoetsen uit deze code stonden hier al.')+(LOADOFF?` Leerstof overgenomen: ${OFF.size} onderde${OFF.size===1?'el':'len'} geschrapt.`:'')+(LOADLVL?` Hoogste niveau: ${MAXLVL}.`:'');say('ldMsg',lm,true);if(n||LOADOFF||LOADLVL)setTimeout(()=>{kennis();say('ldMsg',lm,true);$('.bk').scrollIntoView()},900)}
+  const load=async t=>{try{LOADOFF=false;LOADLVL=false;const n=mergeIn(await unpack(t));const lm=(n?`${n} oefentoets${n===1?'':'en'} ingeladen. Je rapport is bijgewerkt.`:'Alle oefentoetsen uit deze code stonden hier al.')+(LOADOFF?` Leerstof overgenomen: ${OFF.size} onderde${OFF.size===1?'el':'len'} geschrapt.`:'')+(LOADLVL?` Hoogste niveau: ${MAXLVL}.`:'');say('ldMsg',lm,true);if(n||LOADOFF||LOADLVL)setTimeout(()=>{kennis();say('ldMsg',lm,true);{const t=$('.bk')||$('#ldMsg');if(t)t.scrollIntoView()}},900)}
     catch(e){say('ldMsg','Dit is geen geldige code. Kopieer de volledige code, van WT1 tot het einde.',false)}};
-  $('#bkLoad').onclick=()=>{const t=$('#bkIn').value;if(!t.trim())return say('ldMsg','Plak eerst een code in het vak.',false);load(t)};
-  $('#bkWis').onclick=()=>{$('#wisBox').hidden=false;$('#bkWis').hidden=true;say('wisMsg','Geef de code om alle oefentoetsen op dit toestel te wissen.');$('#wisCode').focus()};
-  $('#wisNo').onclick=()=>{$('#wisBox').hidden=true;$('#bkWis').hidden=false;$('#wisCode').value='';say('wisMsg','')};
-  const wis=()=>{if($('#wisCode').value.trim()!=='deleteAll'){$('#wisCode').value='';return say('wisMsg','Verkeerde code. Er is niets gewist.',false)}ATT=[];SYNC.stamp.wipe=Date.now();saveLocal(ATT);kennis();say('wisMsg','Alle oefentoetsen op dit toestel zijn gewist.',true)};
-  $('#lvlSel').onchange=e=>{MAXLVL=+e.target.value;saveLvl();say('lvlMsg',`Hoogste niveau is nu ${MAXLVL}. Nieuwe toetsen gebruiken dit meteen.`,true)};$('#wisOk').onclick=wis;$('#wisCode').addEventListener('keydown',e=>{if(e.key==='Enter')wis()})}
+  if($('#bkLoad'))$('#bkLoad').onclick=()=>{const t=$('#bkIn').value;if(!t.trim())return say('ldMsg','Plak eerst een code in het vak.',false);load(t)};
+  if($('#bkWis'))$('#bkWis').onclick=()=>{$('#wisBox').hidden=false;$('#bkWis').hidden=true;say('wisMsg','Geef de code om alle oefentoetsen op dit toestel te wissen.');$('#wisCode').focus()};
+  if($('#wisNo'))$('#wisNo').onclick=()=>{$('#wisBox').hidden=true;$('#bkWis').hidden=false;$('#wisCode').value='';say('wisMsg','')};
+  const wis=()=>{if($('#wisCode').value.trim()!=='deleteAll'){$('#wisCode').value='';return say('wisMsg','Verkeerde code. Er is niets gewist.',false)}ATT=[];SYNC.stamp.wipe=Date.now();saveLocal(ATT);syncChanged('wipe');kennis();say('wisMsg',SYNC.ro&&SYNC.token?'Alle oefentoetsen van Lotte zijn gewist.':'Alle oefentoetsen op dit toestel zijn gewist.',true)};
+  if($('#lvlSel'))$('#lvlSel').onchange=e=>{MAXLVL=+e.target.value;saveLvl();say('lvlMsg',`Hoogste niveau is nu ${MAXLVL}. Nieuwe toetsen gebruiken dit meteen.`,true)};if($('#wisOk'))$('#wisOk').onclick=wis;if($('#wisCode'))$('#wisCode').addEventListener('keydown',e=>{if(e.key==='Enter')wis()})}
 
 /* ---------- alle gemaakte oefeningen ---------- */
 let FLT={ok:'alle',topic:'',src:''};
@@ -1538,10 +1545,10 @@ function applyState(d){if(!d||typeof d!=='object')return false;let ch=false;cons
   try{localStorage.setItem(STORE,JSON.stringify(ATT.slice(-150)));localStorage.setItem(STORE_L,JSON.stringify([...OFF]));localStorage.setItem(STORE_N,String(MAXLVL))}catch(e){}
   saveSyncMeta();return ch}
 function rerender(){if(!CUR&&!needLogin())route()}
-function syncChanged(kind){if(typeof SYNC==='undefined'||!SYNC)return;if(kind==='off'||kind==='lvl')SYNC.stamp[kind]=Date.now();saveSyncMeta();if(SYNC.on&&!SYNC.ro&&SYNC.token){SYNC.dirty=true;clearTimeout(syncChanged.t);syncChanged.t=setTimeout(syncPush,600)}}
+function syncChanged(kind){if(typeof SYNC==='undefined'||!SYNC)return;if(kind==='off'||kind==='lvl')SYNC.stamp[kind]=Date.now();saveSyncMeta();if(SYNC.on&&SYNC.token&&(!SYNC.ro||kind!=='att')){SYNC.dirty=true;clearTimeout(syncChanged.t);syncChanged.t=setTimeout(syncPush,600)}}
 function sessionGone(){SYNC.token='';SYNC.on=false;clearLocal();saveSyncMeta();CUR=null;showLogin('Je bent afgemeld. Meld opnieuw aan.')}
-async function syncPush(){if(!SYNC.on||SYNC.ro||!SYNC.token)return;if(SYNC.busy){SYNC.again=true;return}SYNC.busy=true;setSync('bezig');
-  try{const j=await post('?t='+SYNC.token,{att:ATT,off:[...OFF],lvl:MAXLVL,stamp:SYNC.stamp},15000);
+async function syncPush(){if(!SYNC.on||!SYNC.token)return;if(SYNC.busy){SYNC.again=true;return}SYNC.busy=true;setSync('bezig');
+  try{const j=await post('?t='+SYNC.token,SYNC.ro?{off:[...OFF],lvl:MAXLVL,stamp:SYNC.stamp}:{att:ATT,off:[...OFF],lvl:MAXLVL,stamp:SYNC.stamp},15000);
     if(j&&j.fout==='sessie'){SYNC.busy=false;return sessionGone()}if(!j||!j.ok)throw new Error('server');SYNC.dirty=false;if(applyState(j.data))rerender();setSync('ok')}
   catch(e){setSync('fout')}
   SYNC.busy=false;if(SYNC.again){SYNC.again=false;syncPush()}}
@@ -1549,7 +1556,7 @@ async function syncPull(){if(!SYNC.token)return;try{const r=await fetchT(API+'?t
     if(j&&j.fout==='sessie')return sessionGone();if(!j||!j.ok)throw new Error('server');
     SYNC.on=true;const ch=applyState(j.data);if(ch)rerender();if(!SYNC.ro)await syncPush();else setSync('ok')}
   catch(e){setSync('fout')}}
-async function logout(){if(SYNC.dirty&&!SYNC.ro){try{await syncPush()}catch(e){}if(SYNC.dirty&&!confirmLogout())return}
+async function logout(){if(SYNC.dirty){try{await syncPush()}catch(e){}if(SYNC.dirty&&!confirmLogout())return}
   const t=SYNC.token;SYNC.token='';SYNC.on=false;clearLocal();saveSyncMeta();setSync('');CUR=null;showLogin('Je bent afgemeld.');
   try{await post('?t='+t,{actie:'afmelden'},8000)}catch(e){}}
 function confirmLogout(){const el=document.getElementById('syncSt');if(el.dataset.sure==='1'){delete el.dataset.sure;return true}el.dataset.sure='1';el.className='syncst fout';el.innerHTML='<span>Nog niet alles is online bewaard. Klik nog eens op Afmelden om toch af te melden.</span> <button type="button" class="lnk" id="logoutBtn">Afmelden</button>';$('#logoutBtn',el).onclick=logout;return false}
@@ -1571,7 +1578,7 @@ function showLogin(msg){const nav=document.getElementById('nav');if(nav)nav.styl
   setTimeout(()=>{const f=$('#lgN');if(f)f.focus()},50);window.scrollTo(0,0)}
 if(API&&SYNC.token){setSync('bezig');syncPull()}
 if(API){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SYNC.token)syncPull()});
-  window.addEventListener('online',()=>{if(SYNC.token)syncPull()});setInterval(()=>{if(SYNC.on&&SYNC.dirty&&!SYNC.ro&&SYNC.token)syncPush()},60000)}
+  window.addEventListener('online',()=>{if(SYNC.token)syncPull()});setInterval(()=>{if(SYNC.on&&SYNC.dirty&&SYNC.token)syncPush()},60000)}
 route();
 }
 }
