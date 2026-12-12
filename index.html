@@ -2019,7 +2019,7 @@ const AFSVG='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" 
 const Hn=x=>x?x[0].toUpperCase()+x.slice(1):'';
 function balk(){let d=document.getElementById('gbalk');if(!SYNC.token){if(d)d.remove();return}
   if(!d){d=document.createElement('div');d.id='gbalk';d.innerHTML='<div class="gb-in"><span class="gb-av" aria-hidden="true"></span><div class="gb-t"><b></b><span></span></div><button type="button" class="gb-st bezig" role="status"></button><button type="button" class="gb-af">'+AFSVG+'<span>Afmelden</span></button></div>';
-    document.body.prepend(d);$('.gb-af',d).onclick=logout;$('.gb-st',d).onclick=()=>{if($('.gb-st',d).classList.contains('fout'))SYNC.ro?syncPull():syncPush()}}
+    document.body.prepend(d);$('.gb-af',d).onclick=logout;$('.gb-st',d).onclick=()=>{if($('.gb-st',d).classList.contains('fout')){SYNC.tries=0;(!SYNC.on||SYNC.ro)?syncPull():syncPush()}}}
   d.className=SYNC.ro?'kijk':'';const nm=SYNC.ro?Hn(SYNC.naam):Hn(SYNC.naam);
   $('.gb-av',d).textContent=(nm||'?')[0].toUpperCase();$('.gb-t b',d).textContent=nm;
   const n=ATT.length;$('.gb-t span',d).textContent=SYNC.ro?'Meekijker · kijkt mee bij Lotte · je kunt niveau en leerstof aanpassen':`Aangemeld als ${SYNC.naam} · ${n} oefentoets${n===1?'':'en'} gemaakt`;return d}
@@ -2039,17 +2039,18 @@ function applyState(d){if(!d||typeof d!=='object')return false;let ch=false;cons
   try{localStorage.setItem(STORE,JSON.stringify(ATT.slice(-150)));localStorage.setItem(STORE_L,JSON.stringify([...OFF]));localStorage.setItem(STORE_N,String(MAXLVL))}catch(e){}
   saveSyncMeta();return ch}
 function rerender(){if(!CUR&&!needLogin())route()}
-function syncChanged(kind){if(typeof SYNC==='undefined'||!SYNC)return;if(kind==='off'||kind==='lvl')SYNC.stamp[kind]=Date.now();saveSyncMeta();if(SYNC.on&&SYNC.token&&(!SYNC.ro||kind!=='att')){SYNC.dirty=true;clearTimeout(syncChanged.t);syncChanged.t=setTimeout(syncPush,600)}}
+function syncChanged(kind){if(typeof SYNC==='undefined'||!SYNC)return;if(kind==='off'||kind==='lvl')SYNC.stamp[kind]=Date.now();saveSyncMeta();if(SYNC.token&&(!SYNC.ro||kind!=='att')){SYNC.dirty=true;if(SYNC.on){clearTimeout(syncChanged.t);syncChanged.t=setTimeout(syncPush,600)}}}
 function sessionGone(){SYNC.token='';SYNC.on=false;clearLocal();saveSyncMeta();balk();CUR=null;showLogin('Je bent afgemeld. Meld opnieuw aan.')}
 async function syncPush(){if(!SYNC.on||!SYNC.token)return;if(SYNC.busy){SYNC.again=true;return}SYNC.busy=true;setSync('bezig');
-  try{const j=await post('?t='+SYNC.token,SYNC.ro?{off:[...OFF],lvl:MAXLVL,stamp:SYNC.stamp}:{att:ATT,off:[...OFF],lvl:MAXLVL,stamp:SYNC.stamp},15000);
-    if(j&&j.fout==='sessie'){SYNC.busy=false;return sessionGone()}if(!j||!j.ok)throw new Error('server');SYNC.dirty=false;if(applyState(j.data))rerender();setSync('ok')}
-  catch(e){setSync('fout')}
+  try{const j=await post('?t='+SYNC.token,SYNC.ro?{off:[...OFF],lvl:MAXLVL,stamp:SYNC.stamp}:{att:ATT,off:[...OFF],lvl:MAXLVL,stamp:SYNC.stamp},30000);
+    if(j&&j.fout==='sessie'){SYNC.busy=false;return sessionGone()}if(!j||!j.ok)throw new Error('server');SYNC.dirty=false;SYNC.tries=0;if(applyState(j.data))rerender();setSync('ok')}
+  catch(e){setSync('fout');retryLater(syncPush)}
   SYNC.busy=false;if(SYNC.again){SYNC.again=false;syncPush()}}
-async function syncPull(){if(!SYNC.token)return;try{const r=await fetchT(API+'?t='+SYNC.token,{method:'GET'},12000);const j=await r.json();
+function retryLater(fn){SYNC.tries=(SYNC.tries||0)+1;if(SYNC.tries>4)return;clearTimeout(SYNC.rt);SYNC.rt=setTimeout(()=>{if(SYNC.token)fn()},[4000,10000,25000,60000][SYNC.tries-1])}
+async function syncPull(){if(!SYNC.token)return;try{const r=await fetchT(API+'?t='+SYNC.token,{method:'GET'},30000);const j=await r.json();
     if(j&&j.fout==='sessie')return sessionGone();if(!j||!j.ok)throw new Error('server');
-    SYNC.on=true;const ch=applyState(j.data);if(ch)rerender();if(!SYNC.ro)await syncPush();else setSync('ok')}
-  catch(e){setSync('fout')}}
+    SYNC.on=true;SYNC.tries=0;const ch=applyState(j.data);if(ch)rerender();if(!SYNC.ro||SYNC.dirty)await syncPush();else setSync('ok')}
+  catch(e){setSync('fout');retryLater(syncPull)}}
 async function logout(){if(SYNC.dirty){try{await syncPush()}catch(e){}if(SYNC.dirty&&!confirmLogout())return}
   const t=SYNC.token;SYNC.token='';SYNC.on=false;clearLocal();saveSyncMeta();balk();CUR=null;LOCK=false;if(location.hash)history.replaceState(null,'',location.pathname+location.search);showLogin('Je bent afgemeld. Tot de volgende keer!');
   try{await post('?t='+t,{actie:'afmelden'},8000)}catch(e){}}
@@ -2075,7 +2076,7 @@ if(API&&SYNC.token){setSync('bezig');syncPull()}
 function beacon(){if(!SYNC.token||!SYNC.dirty||!navigator.sendBeacon)return;try{const body=JSON.stringify(SYNC.ro?{off:[...OFF],lvl:MAXLVL,stamp:SYNC.stamp}:{att:ATT,off:[...OFF],lvl:MAXLVL,stamp:SYNC.stamp});
   navigator.sendBeacon(API+'?t='+SYNC.token,new Blob([body],{type:'text/plain;charset=utf-8'}))}catch(e){}}
 if(API){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')beacon();else if(SYNC.token)syncPull()});window.addEventListener('pagehide',beacon);
-  window.addEventListener('online',()=>{if(SYNC.token)syncPull()});setInterval(()=>{if(SYNC.on&&SYNC.dirty&&SYNC.token)syncPush()},60000)}
+  window.addEventListener('online',()=>{if(SYNC.token)syncPull()});setInterval(()=>{if(!SYNC.token)return;if(!SYNC.on)syncPull();else if(SYNC.dirty)syncPush()},60000)}
 route();
 }
 }
