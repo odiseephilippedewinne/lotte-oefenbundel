@@ -28,6 +28,7 @@ a{color:var(--blue)}
 <body>
 <style>
 .top{background-color:var(--paper);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:24px 24px;border-bottom:3px solid var(--red);padding:clamp(18px,3.5vw,40px) max(5vw,16px)}
+.top{position:relative}.gear{position:absolute;top:12px;right:max(2vw,12px);width:46px;height:46px;border:2px solid var(--ink);border-radius:50%;background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;z-index:2}.gear:hover{background:var(--hl);color:#2a2200}.gear.on{background:var(--hl);color:#2a2200}.gear:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .top .in{max-width:1080px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:24px;align-items:center}
 .top h1{font-size:clamp(36px,6vw,54px)}
 .top p{margin:10px 0 0;color:var(--soft);max-width:60ch}
@@ -37,7 +38,7 @@ a{color:var(--blue)}
 .nav a.on{background:var(--hl);color:#2a2200}
 @media(max-width:600px){.top .in{grid-template-columns:1fr 100px}.top .owl{width:100px}}
 </style>
-<header class="top"><div class="in"><div><h1>Lotte’s oefenbundel</h1><nav class="nav" id="nav"><div class="navrow"><a href="#" data-r="">Toetsen en oefeningen</a><a href="#oefeningen" data-r="oefeningen">Reeds gemaakte oefeningen</a><a href="#kennis" data-r="kennis">Rapport</a></div><div class="navrow"><a href="#leerstof" data-r="leerstof">De te kennen leerstof</a><a href="#oplossingen" data-r="oplossingen">Oplossingen handboek</a></div></nav></div><div class="owl" id="heroOwl"></div></div></header>
+<header class="top"><a href="#instellingen" class="gear" id="gearBtn" aria-label="Instellingen" title="Instellingen"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.8.4 1.8 3 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 0 0 1-2.5c-.9-1.6.9-3.3 2.4-2.4a1.7 1.7 0 0 0 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg></a><div class="in"><div><h1>Lotte’s oefenbundel</h1><nav class="nav" id="nav"><div class="navrow"><a href="#" data-r="">Toetsen en oefeningen</a><a href="#oefeningen" data-r="oefeningen">Reeds gemaakte oefeningen</a><a href="#kennis" data-r="kennis">Rapport</a></div><div class="navrow"><a href="#leerstof" data-r="leerstof">De te kennen leerstof</a><a href="#oplossingen" data-r="oplossingen">Oplossingen handboek</a></div></nav></div><div class="owl" id="heroOwl"></div></div></header>
 
 <style>
 main{max-width:1080px;margin:auto;padding:24px max(4vw,14px) 120px}
@@ -1465,9 +1466,10 @@ function cheer(r){if(r.s>=r.q.p){STREAK++;MISS=0}else{STREAK=0;if(r.s===0)MISS++
 /* ---------- navigatie ---------- */
 const app=$('#app');$('#heroOwl').innerHTML=owl('happy');
 let CUR=null,LOCK=false,ST={},RES=null,LK=new Set(),CHK={},PENDING=null;
-function setNav(r){$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===r))}
+function setNav(r){$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===r));const g=$('#gearBtn');if(g){g.classList.toggle('on',r==='instellingen');if(r==='instellingen')g.setAttribute('aria-current','page');else g.removeAttribute('aria-current')}}
+function instellingen(){app.innerHTML=`<div class="tbar"><a class="btn" href="#">← Overzicht</a></div><h1 class="ttl">Instellingen</h1>`+backupHtml();setupBackup();window.scrollTo(0,0)}
 function route(){if(typeof SYNC!=='undefined'&&needLogin())return showLogin();const h=location.hash.replace('#','');CUR=null;LOCK=false;
-  if(h==='kennis'){setNav('kennis');return kennis()}if(h==='oefeningen'){setNav('oefeningen');return oefeningen()}if(h==='leerstof'){setNav('leerstof');return leerstof()}if(h==='oplossingen'){setNav('oplossingen');return oplossingen()}
+  if(h==='kennis'){setNav('kennis');return kennis()}if(h==='instellingen'){setNav('instellingen');return instellingen()}if(h==='oefeningen'){setNav('oefeningen');return oefeningen()}if(h==='leerstof'){setNav('leerstof');return leerstof()}if(h==='oplossingen'){setNav('oplossingen');return oplossingen()}
   setNav('');if(h==='toets-examen')return examUnlock().ok?openTest(build({...EXAM,plan:examPlan()})):examLocked();const t=TESTS.find(t=>'toets-'+t.id===h);if(t)return openTest(build(t));
   if(h==='werkpunten')return openTest(buildWerk());const cm=h.match(/^uitdaging-(M\d)$/);if(cm&&MODS.some(x=>x[0]===cm[1]))return openTest(buildChal(cm[1]));
   const m=h.match(/^oefen-(\w+)$/);if(m&&TOPICS[m[1]])return openTest(buildTopic(m[1]));
@@ -2015,7 +2017,7 @@ function kennis(){const M=mastery();const atts=allAtt().slice().sort((a,b)=>a.ti
   <h2 class="sec">Per onderwerp</h2><p class="sub">Per onderwerp tellen de laatste 12 vragen mee, uit al je oefeningen, toetsen en examens samen. 85 % of meer = super gekend, 70–84 % = goed gekend, 55–69 % = matig gekend, 54 % of minder = onvoldoende gekend. Geschrapte leerstof (zie <a href="#leerstof">De te kennen leerstof</a>) telt niet mee.</p>
   <div class="scroll"><table class="tbl"><thead><tr><th>Onderwerp</th><th>Status</th><th style="text-align:right">Score</th><th style="text-align:right">Vragen</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
   ${weak.length?`<section class="rap" style="margin-top:22px"><h2>Waar je het best nu aan werkt</h2>${weak.slice(0,4).map(k=>`<div class="adv"><b>${TOPICS[k].n} (${Math.round(M[k].f*100)} %)</b>Herlees Nando 3 · ${esc(TOPICS[k].ref)}. Extra oefenen: ${esc(TOPICS[k].ex)}. <a href="#oefen-${k}">Oefen nu</a></div>`).join('')}</section>`:''}
-  <h2 class="sec">Alle reeds gemaakte oefeningen, toetsen en examens</h2><div class="scroll"><table class="tbl"><thead><tr><th>Datum</th><th>Toets</th><th style="text-align:right">Score</th><th style="text-align:right">%</th></tr></thead><tbody>${atts.map(a=>`<tr><td>${esc(a.datum)}</td><td>${esc(a.titel)}</td><td class="r">${fmt(a.score)} / ${fmt(a.max)}</td><td class="r">${Math.round(100*a.score/a.max)} %</td></tr>`).join('')}</tbody></table></div>`+backupHtml();setupBackup();
+  <h2 class="sec">Alle reeds gemaakte oefeningen, toetsen en examens</h2><div class="scroll"><table class="tbl"><thead><tr><th>Datum</th><th>Toets</th><th style="text-align:right">Score</th><th style="text-align:right">%</th></tr></thead><tbody>${atts.map(a=>`<tr><td>${esc(a.datum)}</td><td>${esc(a.titel)}</td><td class="r">${fmt(a.score)} / ${fmt(a.max)}</td><td class="r">${Math.round(100*a.score/a.max)} %</td></tr>`).join('')}</tbody></table></div>`;
   $$('[data-rtab]').forEach(b=>b.onclick=()=>{RTAB=b.dataset.rtab;try{localStorage.setItem('lotte-rapport-tab',RTAB)}catch(e){}$$('[data-rtab]').forEach(x=>{const on=x===b;x.classList.toggle('pri',on);x.setAttribute('aria-selected',on)});$('#rtab').innerHTML=rtabHtml()});
   window.scrollTo(0,0)}
 
@@ -2080,12 +2082,12 @@ function setupBackup(){const say=(id,t,ok)=>{const el=$('#'+id);if(!el)return;el
   if($('#bkCode'))$('#bkCode').onclick=async()=>{if(!ATT.length)return say('bkMsg','Er zijn nog geen oefentoetsen om te bewaren.',false);const c=await packCode(),o=$('#bkOut');o.hidden=false;o.value=c;$('#bkCopy').hidden=false;o.focus();o.select();say('bkMsg',`Code gemaakt (${ATT.length} oefentoetsen). Kopieer ze en plak ze bijvoorbeeld in een bericht.`,true)};
   if($('#bkCopy'))$('#bkCopy').onclick=async()=>{const o=$('#bkOut');let ok=false;try{await navigator.clipboard.writeText(o.value);ok=true}catch(e){try{o.select();ok=document.execCommand('copy')}catch(e2){}}
     say('bkMsg',ok?'Gekopieerd! Plak de code waar je wilt.':'Kopiëren lukte niet automatisch. Selecteer de code en kopieer ze zelf.',ok)};
-  const load=async t=>{try{LOADOFF=false;LOADLVL=false;const n=mergeIn(await unpack(t));const lm=(n?`${n} oefentoets${n===1?'':'en'} ingeladen. Je rapport is bijgewerkt.`:'Alle oefentoetsen uit deze code stonden hier al.')+(LOADOFF?` Leerstof overgenomen: ${OFF.size} onderde${OFF.size===1?'el':'len'} geschrapt.`:'')+(LOADLVL?` Hoogste niveau: ${MAXLVL}.`:'');say('ldMsg',lm,true);if(n||LOADOFF||LOADLVL)setTimeout(()=>{kennis();say('ldMsg',lm,true);{const t=$('.bk')||$('#ldMsg');if(t)t.scrollIntoView()}},900)}
+  const load=async t=>{try{LOADOFF=false;LOADLVL=false;const n=mergeIn(await unpack(t));const lm=(n?`${n} oefentoets${n===1?'':'en'} ingeladen. Je rapport is bijgewerkt.`:'Alle oefentoetsen uit deze code stonden hier al.')+(LOADOFF?` Leerstof overgenomen: ${OFF.size} onderde${OFF.size===1?'el':'len'} geschrapt.`:'')+(LOADLVL?` Hoogste niveau: ${MAXLVL}.`:'');say('ldMsg',lm,true);if(n||LOADOFF||LOADLVL)setTimeout(()=>{route();say('ldMsg',lm,true);{const t=$('.bk')||$('#ldMsg');if(t)t.scrollIntoView()}},900)}
     catch(e){say('ldMsg','Dit is geen geldige code. Kopieer de volledige code, van WT1 tot het einde.',false)}};
   if($('#bkLoad'))$('#bkLoad').onclick=()=>{const t=$('#bkIn').value;if(!t.trim())return say('ldMsg','Plak eerst een code in het vak.',false);load(t)};
   if($('#bkWis'))$('#bkWis').onclick=()=>{$('#wisBox').hidden=false;$('#bkWis').hidden=true;say('wisMsg','Geef de code om alle oefentoetsen op dit toestel te wissen.');$('#wisCode').focus()};
   if($('#wisNo'))$('#wisNo').onclick=()=>{$('#wisBox').hidden=true;$('#bkWis').hidden=false;$('#wisCode').value='';say('wisMsg','')};
-  const wis=()=>{if($('#wisCode').value.trim()!=='deleteAll'){$('#wisCode').value='';return say('wisMsg','Verkeerde code. Er is niets gewist.',false)}ATT=[];SYNC.stamp.wipe=Date.now();saveLocal(ATT);syncChanged('wipe');kennis();say('wisMsg',SYNC.ro&&SYNC.token?'Alle oefentoetsen van Lotte zijn gewist.':'Alle oefentoetsen op dit toestel zijn gewist.',true)};
+  const wis=()=>{if($('#wisCode').value.trim()!=='deleteAll'){$('#wisCode').value='';return say('wisMsg','Verkeerde code. Er is niets gewist.',false)}ATT=[];SYNC.stamp.wipe=Date.now();saveLocal(ATT);syncChanged('wipe');route();say('wisMsg',SYNC.ro&&SYNC.token?'Alle oefentoetsen van Lotte zijn gewist.':'Alle oefentoetsen op dit toestel zijn gewist.',true)};
   if($('#lvlSel'))$('#lvlSel').onchange=e=>{MAXLVL=+e.target.value;saveLvl();say('lvlMsg',`Hoogste niveau is nu ${MAXLVL}. Nieuwe toetsen gebruiken dit meteen.`,true)};if($('#wisOk'))$('#wisOk').onclick=wis;if($('#wisCode'))$('#wisCode').addEventListener('keydown',e=>{if(e.key==='Enter')wis()})}
 
 /* ---------- alle gemaakte oefeningen ---------- */
