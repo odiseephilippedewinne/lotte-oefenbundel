@@ -2134,7 +2134,7 @@ function balk(){let d=document.getElementById('gbalk');if(!SYNC.token){if(d)d.re
     document.body.prepend(d);$('.gb-af',d).onclick=logout;$('.gb-st',d).onclick=()=>{if($('.gb-st',d).classList.contains('fout')){SYNC.tries=0;(!SYNC.on||SYNC.ro)?syncPull():syncPush()}}}
   d.className=SYNC.ro?'kijk':'';const nm=SYNC.ro?Hn(SYNC.naam):Hn(SYNC.naam);
   $('.gb-av',d).textContent=(nm||'?')[0].toUpperCase();$('.gb-t b',d).textContent=nm;
-  const n=ATT.length;$('.gb-t span',d).textContent=SYNC.ro?'Meekijker · kijkt mee bij Lotte · je kunt niveau en leerstof aanpassen':`Aangemeld als ${SYNC.naam} · ${n} oefentoets${n===1?'':'en'} gemaakt`;return d}
+  const n=ATT.length;$('.gb-t span',d).textContent=SYNC.ro?'Meekijker · kijkt mee bij Lotte · je kunt de leerstof aanpassen':`Aangemeld als ${SYNC.naam} · ${n} oefentoets${n===1?'':'en'} gemaakt`;return d}
 function setSync(st){const d=balk();if(!d)return;const b=$('.gb-st',d);delete b.dataset.sure;b.className='gb-st'+(st==='fout'?' fout':st==='bezig'?' bezig':'');
   b.textContent=st==='fout'?(SYNC.ro?'⚠️ Geen verbinding · opnieuw proberen':'⚠️ Niet online bewaard · opnieuw proberen'):st==='bezig'?'⏳ Bewaren…':SYNC.ro?'👀 Alleen lezen':'☁️ Online bewaard';
   $('.gb-af',d).hidden=false}
